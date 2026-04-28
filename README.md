@@ -4,7 +4,7 @@
 An interactive, AI-powered civic education assistant that helps users understand the Indian election process, timelines, voting steps, and voter rights. Built for first-time voters and general citizens, it uses Google's Gemini AI to answer questions in a friendly, beginner-friendly manner.
 
 ## Features
-- **AI Chat Interface** — Ask any question about elections and get instant, clear answers powered by Gemini 1.5 Flash
+- **AI Chat Interface** — Ask any question about elections and get instant, clear answers powered by Gemini 2.5 Flash
 - **Quick Question Chips** — Pre-built common questions for easy access
 - **Election Timeline** — Visual step-by-step guide through the entire election process
 - **Know Your Rights** — Key voter rights presented as interactive cards
@@ -14,7 +14,7 @@ An interactive, AI-powered civic education assistant that helps users understand
 
 ## Tech Stack
 - HTML5, CSS3, JavaScript (ES6+)
-- Google Gemini 1.5 Flash API
+- Google Gemini 2.5 Flash API
 - No frameworks or build tools required
 
 ## Setup Instructions
