@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Election Process Education Assistant</title>
+  <meta name="description"
+    content="Interactive AI-powered assistant to help understand the Indian election process, voting steps, timelines, and voter rights.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --blue: #1a237e;
+      --blue-light: #283593;
+      --blue-dark: #0d1442;
+      --saffron: #ff6f00;
+      --saffron-light: #ff9100;
+      --white: #ffffff;
+      --gray-50: #f8f9fa;
+      --gray-100: #f1f3f5;
+      --gray-200: #e9ecef;
+      --gray-300: #dee2e6;
+      --gray-600: #868e96;
+      --gray-800: #343a40;
+      --green: #2e7d32;
+      --red: #c62828;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0, 0, 0, .12);
+      --transition: all .3s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-800);
+      min-height: 100vh;
+      overflow-x: hidden
+    }
+
+    /* HEADER */
+    #app-header {
+      background: linear-gradient(135deg, var(--blue-dark), var(--blue), var(--blue-light));
+      color: var(--white);
+      padding: 16px 24px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 20px rgba(26, 35, 126, .4)
+    }
+
+    #app-header h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px
+    }
+
+    #app-header h1 span.icon {
+      font-size: 1.8rem
+    }
+
+    #app-header p {
+      font-size: .82rem;
+      opacity: .8;
+      margin-top: 4px
+    }
+
+    /* NAV */
+    .nav-bar {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 16px;
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-200);
+      position: sticky;
+      top: 72px;
+      z-index: 99;
+      flex-wrap: wrap
+    }
+
+    .nav-btn {
+      padding: 10px 20px;
+      border: 2px solid transparent;
+      border-radius: 50px;
+      background: var(--gray-100);
+      color: var(--gray-800);
+      font-weight: 600;
+      font-size: .85rem;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: inherit
+    }
+
+    .nav-btn:hover {
+      background: var(--gray-200);
+      transform: translateY(-1px)
+    }
+
+    .nav-btn.active {
+      background: var(--blue);
+      color: var(--white);
+      border-color: var(--blue);
+      box-shadow: 0 4px 16px rgba(26, 35, 126, .3)
+    }
+
+    /* SECTIONS */
+    .section {
+      display: none;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 16px;
+      animation: fadeUp .4s ease
+    }
+
+    .section.active {
+      display: block
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    /* CHAT */
+    #chat-messages {
+      height: 420px;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--gray-50);
+      border-radius: var(--radius);
+      border: 1px solid var(--gray-200);
+      position: relative
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 14px 18px;
+      border-radius: 18px;
+      font-size: .92rem;
+      line-height: 1.55;
+      animation: msgSlideIn .4s cubic-bezier(.4,0,.2,1) both
+    }
+
+    @keyframes msgSlideIn {
+      from { opacity: 0; transform: translateY(20px) }
+      to { opacity: 1; transform: translateY(0) }
+    }
+
+    .msg-time {
+      font-size: .68rem;
+      opacity: .55;
+      margin-top: 5px;
+      font-weight: 500
+    }
+
+    .msg.user .msg-time { text-align: right }
+    .msg.bot .msg-time { color: var(--gray-600) }
+
+    /* typing indicator label */
+    .typing-label {
+      font-size: .8rem;
+      color: var(--gray-600);
+      font-weight: 600;
+      margin-bottom: 2px
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--blue), var(--blue-light));
+      color: var(--white);
+      border-bottom-right-radius: 4px
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--white);
+      color: var(--gray-800);
+      border: 1px solid var(--gray-200);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .05)
+    }
+
+    .msg.bot .bot-label {
+      font-size: .72rem;
+      font-weight: 700;
+      color: var(--saffron);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: .5px
+    }
+
+    .typing-dots {
+      display: flex;
+      gap: 5px;
+      padding: 8px 0
+    }
+
+    .typing-dots span {
+      width: 8px;
+      height: 8px;
+      background: var(--saffron);
+      border-radius: 50%;
+      animation: bounce 1.4s infinite
+    }
+
+    .typing-dots span:nth-child(2) {
+      animation-delay: .2s
+    }
+
+    .typing-dots span:nth-child(3) {
+      animation-delay: .4s
+    }
+
+    @keyframes bounce {
+
+      0%,
+      80%,
+      100% {
+        transform: scale(0)
+      }
+
+      40% {
+        transform: scale(1)
+      }
+    }
+
+    #quick-questions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px
+    }
+
+    .chip {
+      padding: 8px 16px;
+      background: linear-gradient(135deg, var(--saffron), var(--saffron-light));
+      color: var(--white);
+      border: none;
+      border-radius: 50px;
+      font-size: .82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: inherit;
+      white-space: nowrap
+    }
+
+    .chip:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(255, 111, 0, .5), 0 0 30px rgba(255, 111, 0, .2)
+    }
+
+    .chat-input-bar {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px
+    }
+
+    .chat-input-wrap { flex:1; position: relative }
+
+    .char-counter {
+      font-size: .72rem;
+      color: var(--gray-600);
+      text-align: right;
+      margin-top: 4px;
+      padding-right: 18px;
+      font-weight: 500;
+      transition: color .2s
+    }
+    .char-counter.warn { color: var(--red) }
+
+    /* Clear chat button */
+    .clear-chat-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: .72rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--gray-600);
+      transition: var(--transition);
+      font-family: inherit;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 4px
+    }
+    .clear-chat-btn:hover {
+      background: var(--red);
+      color: var(--white);
+      border-color: var(--red)
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 12px;
+      opacity: .7;
+      padding: 40px 20px;
+      text-align: center
+    }
+    .empty-state .empty-icon { font-size: 3.5rem }
+    .empty-state p {
+      font-size: .95rem;
+      color: var(--gray-600);
+      font-weight: 500
+    }
+
+    #chat-input {
+      width: 100%;
+      padding: 14px 18px;
+      border: 2px solid var(--gray-200);
+      border-radius: 50px;
+      font-size: .95rem;
+      font-family: inherit;
+      outline: none;
+      transition: var(--transition)
+    }
+
+    #chat-input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(26, 35, 126, .1)
+    }
+
+    #send-btn {
+      padding: 14px 28px;
+      background: linear-gradient(135deg, var(--blue), var(--blue-light));
+      color: var(--white);
+      border: none;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: .95rem;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: inherit
+    }
+
+    #send-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(26, 35, 126, .35)
+    }
+
+    #send-btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none
+    }
+
+    /* TIMELINE */
+    .timeline {
+      position: relative;
+      padding-left: 40px
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 18px;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: linear-gradient(to bottom, var(--saffron), var(--blue));
+      border-radius: 2px
+    }
+
+    .timeline-step {
+      position: relative;
+      margin-bottom: 20px;
+      cursor: pointer;
+      transition: var(--transition)
+    }
+
+    .timeline-step:hover {
+      transform: translateX(4px)
+    }
+
+    .step-dot {
+      position: absolute;
+      left: -30px;
+      top: 14px;
+      width: 24px;
+      height: 24px;
+      background: var(--saffron);
+      border-radius: 50%;
+      border: 3px solid var(--white);
+      box-shadow: 0 2px 8px rgba(255, 111, 0, .3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .65rem;
+      font-weight: 800;
+      color: var(--white);
+      z-index: 1
+    }
+
+    .step-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--saffron);
+      transition: var(--transition)
+    }
+
+    .timeline-step:hover .step-card {
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .15);
+      border-left-color: var(--blue)
+    }
+
+    .step-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 4px
+    }
+
+    .step-card .step-num {
+      font-size: .72rem;
+      font-weight: 700;
+      color: var(--saffron);
+      text-transform: uppercase;
+      letter-spacing: .5px
+    }
+
+    .step-detail {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--gray-200);
+      font-size: .88rem;
+      line-height: 1.6;
+      color: var(--gray-600)
+    }
+
+    .step-detail.open {
+      display: block;
+      animation: fadeUp .3s ease
+    }
+
+    /* RIGHTS */
+    .rights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px
+    }
+
+    .rights-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--saffron);
+      transition: var(--transition);
+      cursor: default
+    }
+
+    .rights-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .15)
+    }
+
+    .rights-card .card-icon {
+      font-size: 2rem;
+      margin-bottom: 12px
+    }
+
+    .rights-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 8px
+    }
+
+    .rights-card p {
+      font-size: .88rem;
+      line-height: 1.6;
+      color: var(--gray-600)
+    }
+
+    /* QUIZ */
+    #quiz-container {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow)
+    }
+
+    .quiz-progress {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 24px
+    }
+
+    .quiz-dot {
+      width: 32px;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--gray-200);
+      transition: var(--transition)
+    }
+
+    .quiz-dot.done {
+      background: var(--green)
+    }
+
+    .quiz-dot.current {
+      background: var(--saffron)
+    }
+
+    .quiz-q {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 20px
+    }
+
+    .quiz-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 10px
+    }
+
+    .quiz-opt {
+      padding: 14px 20px;
+      border: 2px solid var(--gray-200);
+      border-radius: var(--radius);
+      background: var(--white);
+      cursor: pointer;
+      font-size: .92rem;
+      font-weight: 500;
+      transition: var(--transition);
+      font-family: inherit;
+      text-align: left;
+      width: 100%
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--blue);
+      background: rgba(26, 35, 126, .04)
+    }
+
+    .quiz-opt.correct {
+      border-color: var(--green);
+      background: rgba(46, 125, 50, .08);
+      color: var(--green)
+    }
+
+    .quiz-opt.wrong {
+      border-color: var(--red);
+      background: rgba(198, 40, 40, .08);
+      color: var(--red)
+    }
+
+    .quiz-opt:disabled {
+      cursor: default
+    }
+
+    .quiz-next {
+      margin-top: 20px;
+      padding: 12px 28px;
+      background: linear-gradient(135deg, var(--saffron), var(--saffron-light));
+      color: var(--white);
+      border: none;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: .95rem;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: inherit;
+      display: none
+    }
+
+    .quiz-next:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 111, 0, .35)
+    }
+
+    .quiz-result {
+      text-align: center;
+      padding: 40px 20px
+    }
+
+    .quiz-result .score-circle {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--saffron));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      color: var(--white);
+      font-size: 2rem;
+      font-weight: 800
+    }
+
+    .quiz-result h2 {
+      font-size: 1.5rem;
+      color: var(--blue);
+      margin-bottom: 8px
+    }
+
+    .quiz-result p {
+      color: var(--gray-600);
+      margin-bottom: 20px
+    }
+
+    .quiz-restart {
+      padding: 12px 32px;
+      background: var(--blue);
+      color: var(--white);
+      border: none;
+      border-radius: 50px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: inherit;
+      font-size: .95rem
+    }
+
+    .quiz-restart:hover {
+      background: var(--blue-light);
+      transform: translateY(-2px)
+    }
+
+    .section-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .section-sub {
+      color: var(--gray-600);
+      font-size: .9rem;
+      margin-bottom: 24px
+    }
+
+    /* FOOTER */
+    footer {
+      text-align: center;
+      padding: 24px;
+      color: var(--gray-600);
+      font-size: .8rem;
+      border-top: 1px solid var(--gray-200);
+      margin-top: 40px
+    }
+
+    /* MOBILE */
+    @media(max-width:600px) {
+      #app-header h1 {
+        font-size: 1.2rem
+      }
+
+      .nav-btn {
+        padding: 8px 14px;
+        font-size: .78rem
+      }
+
+      #chat-messages {
+        height: 340px
+      }
+
+      .msg {
+        max-width: 90%;
+        font-size: .86rem;
+        padding: 12px 14px
+      }
+
+      .chip {
+        font-size: .76rem;
+        padding: 6px 12px
+      }
+
+      .rights-grid {
+        grid-template-columns: 1fr
+      }
+
+      #quiz-container {
+        padding: 20px
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header id="app-header">
+    <h1><span class="icon">🏛️</span> Election Education Assistant</h1>
+    <p>Your AI-powered guide to understanding Indian elections</p>
+  </header>
+
+  <nav class="nav-bar" role="navigation" aria-label="Main navigation">
+    <button class="nav-btn active" data-tab="chat" aria-label="Chat with AI">💬 Chat</button>
+    <button class="nav-btn" data-tab="timeline" aria-label="Election Timeline">📅 Timeline</button>
+    <button class="nav-btn" data-tab="rights" aria-label="Know Your Rights">⚖️ Rights</button>
+    <button class="nav-btn" data-tab="quiz" aria-label="Take a Quiz">📝 Quiz</button>
+  </nav>
+
+  <!-- CHAT SECTION -->
+  <section id="chat-section" class="section active" aria-label="Chat with ElectionBot">
+    <div id="quick-questions">
+      <button class="chip" onclick="askChip(this)">🗳️ How do I register to vote?</button>
+      <button class="chip" onclick="askChip(this)">🖥️ What is EVM?</button>
+      <button class="chip" onclick="askChip(this)">📅 When are elections held?</button>
+      <button class="chip" onclick="askChip(this)">✅ Who is eligible to vote?</button>
+      <button class="chip" onclick="askChip(this)">❌ What is NOTA?</button>
+      <button class="chip" onclick="askChip(this)">📜 What is Model Code of Conduct?</button>
+    </div>
+    <div id="chat-messages" role="log" aria-live="polite">
+      <button class="clear-chat-btn" onclick="clearChat()" title="Clear chat">🗑️ Clear</button>
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">🏛️</div>
+        <p>Ask me anything about Indian elections!</p>
+      </div>
+    </div>
+    <div class="chat-input-bar">
+      <div class="chat-input-wrap">
+        <input type="text" id="chat-input" placeholder="Ask about elections..." maxlength="500"
+          aria-label="Type your question about elections" autocomplete="off" oninput="updateCharCount()">
+        <div class="char-counter" id="char-counter">0/500</div>
+      </div>
+      <button id="send-btn" aria-label="Send message" onclick="sendMessage()">Send ➤</button>
+    </div>
+  </section>
+
+  <!-- TIMELINE SECTION -->
+  <section id="timeline-section" class="section" aria-label="Election Process Timeline">
+    <h2 class="section-title">📅 Election Process Timeline</h2>
+    <p class="section-sub">Click any step to learn more about that phase of the election.</p>
+    <div class="timeline" id="timeline-container"></div>
+  </section>
+
+  <!-- RIGHTS SECTION -->
+  <section id="rights-section" class="section" aria-label="Know Your Voter Rights">
+    <h2 class="section-title">⚖️ Know Your Rights</h2>
+    <p class="section-sub">Every Indian citizen has these fundamental voting rights.</p>
+    <div class="rights-grid" id="rights-container"></div>
+  </section>
+
+  <!-- QUIZ SECTION -->
+  <section id="quiz-section" class="section" aria-label="Election Knowledge Quiz">
+    <h2 class="section-title">📝 Test Your Knowledge</h2>
+    <p class="section-sub">Answer 5 questions to see how much you know about Indian elections!</p>
+    <div id="quiz-container"></div>
+  </section>
+
+  <footer>
+    <p>Built with ❤️ for civic education &bull; Powered by Google Gemini AI</p>
+  </footer>
+
+  <script>
+    const GEMINI_API_KEY = "AIzaSyD_S-bvXL-rwmVMS6MyyFXvaE9zukbnGfs";
+
+    const TIMELINE_DATA = [
+      { step: 1, title: "Election Announcement", detail: "The Election Commission of India (ECI) announces election dates, schedules, and the Model Code of Conduct comes into effect. All political parties must follow strict guidelines from this point." },
+      { step: 2, title: "Voter Registration", detail: "Citizens who are 18+ can register to vote by applying for an EPIC (Elector's Photo Identity Card). You can register online via the NVSP portal or at your local Electoral Registration Office." },
+      { step: 3, title: "Candidate Nomination", detail: "Political parties and independent candidates file their nomination papers with the Returning Officer. Nominations are scrutinized and candidates can withdraw within the allowed period." },
+      { step: 4, title: "Campaign Period", detail: "Candidates and parties campaign to win votes through rallies, advertisements, door-to-door canvassing, and social media. Campaigning must stop 48 hours before voting begins." },
+      { step: 5, title: "Voting Day", detail: "Registered voters visit their assigned polling stations and cast their vote using Electronic Voting Machines (EVMs). The process is secret, free, and fair. VVPAT machines provide a paper trail." },
+      { step: 6, title: "Vote Counting", detail: "After all phases of voting are complete, EVMs are stored securely. On counting day, votes are tallied under strict supervision. VVPAT slips may be cross-verified for accuracy." },
+      { step: 7, title: "Results & New Government", detail: "Results are declared constituency-wise. The party or coalition with a majority of seats is invited to form the government. Elected representatives take oath of office." }
+    ];
+
+    const RIGHTS_DATA = [
+      { icon: "🗳️", title: "Right to Vote", desc: "Every Indian citizen aged 18 and above has the right to vote regardless of caste, religion, gender, or economic status." },
+      { icon: "🔒", title: "Right to Secret Ballot", desc: "Your vote is completely private. No one can see who you voted for. The secrecy of the ballot is protected by law." },
+      { icon: "🛡️", title: "Freedom from Coercion", desc: "No person, party, or authority can force, threaten, or bribe you to vote for a specific candidate. Violations are punishable offenses." },
+      { icon: "📋", title: "Right to Information", desc: "You have the right to know about candidates' criminal records, financial assets, and educational qualifications through mandatory affidavits." },
+      { icon: "🚫", title: "Right to Reject (NOTA)", desc: "You can choose 'None of the Above' (NOTA) if you don't wish to vote for any candidate on the ballot." },
+      { icon: "♿", title: "Accessible Voting", desc: "Polling stations must be accessible to persons with disabilities and the elderly. Special provisions and assistance are available." },
+      { icon: "📞", title: "Right to Complain", desc: "You can file complaints about electoral malpractices with the Election Commission via the cVIGIL app or helpline 1950." },
+      { icon: "⏰", title: "Paid Time Off to Vote", desc: "Employers must provide paid time off on voting day so employees can exercise their right to vote without financial penalty." }
+    ];
+
+    const QUIZ_DATA = [
+      { q: "What is the minimum voting age in India?", opts: ["16 years", "18 years", "21 years", "25 years"], ans: 1 },
+      { q: "What does EVM stand for?", opts: ["Electronic Voting Machine", "Electoral Verification Module", "Election Validation Method", "Electronic Voter Mechanism"], ans: 0 },
+      { q: "Which body conducts elections in India?", opts: ["Supreme Court", "Parliament", "Election Commission of India", "President of India"], ans: 2 },
+      { q: "What is NOTA?", opts: ["A political party", "None of the Above option", "A type of ballot paper", "A voting machine"], ans: 1 },
+      { q: "When must campaigning stop before voting?", opts: ["24 hours", "48 hours", "72 hours", "12 hours"], ans: 1 }
+    ];
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab + '-section').classList.add('active');
+      });
+    });
+
+    // ===================== TIMELINE =====================
+    (function renderTimeline() {
+      const c = document.getElementById('timeline-container');
+      TIMELINE_DATA.forEach(s => {
+        const el = document.createElement('div');
+        el.className = 'timeline-step';
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('aria-label', 'Step ' + s.step + ': ' + s.title);
+        el.innerHTML = `<div class="step-dot">${s.step}</div><div class="step-card"><div class="step-num">Step ${s.step}</div><h3>${s.title}</h3><div class="step-detail">${s.detail}</div></div>`;
+        el.addEventListener('click', () => {
+          const d = el.querySelector('.step-detail');
+          d.classList.toggle('open');
+        });
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') el.click() });
+        c.appendChild(el);
+      });
+    })();
+
+    // ===================== RIGHTS =====================
+    (function renderRights() {
+      const c = document.getElementById('rights-container');
+      RIGHTS_DATA.forEach(r => {
+        const el = document.createElement('div');
+        el.className = 'rights-card';
+        el.innerHTML = `<div class="card-icon">${r.icon}</div><h3>${r.title}</h3><p>${r.desc}</p>`;
+        c.appendChild(el);
+      });
+    })();
+
+    // ===================== QUIZ =====================
+    let quizIdx = 0, quizScore = 0, answered = false;
+
+    function renderQuiz() {
+      const c = document.getElementById('quiz-container');
+      if (quizIdx >= QUIZ_DATA.length) { showResult(); return }
+      const q = QUIZ_DATA[quizIdx];
+      answered = false;
+      c.innerHTML = `
+    <div class="quiz-progress">${QUIZ_DATA.map((_, i) => `<div class="quiz-dot ${i < quizIdx ? 'done' : i === quizIdx ? 'current' : ''}"></div>`).join('')}</div>
+    <div class="quiz-q">Q${quizIdx + 1}. ${q.q}</div>
+    <div class="quiz-opts">${q.opts.map((o, i) => `<button class="quiz-opt" data-idx="${i}" onclick="selectAnswer(${i})">${o}</button>`).join('')}</div>
+    <button class="quiz-next" onclick="nextQuiz()">Next →</button>`;
+    }
+
+    function selectAnswer(i) {
+      if (answered) return;
+      answered = true;
+      const q = QUIZ_DATA[quizIdx];
+      const btns = document.querySelectorAll('.quiz-opt');
+      btns.forEach(b => {
+        b.disabled = true;
+        const idx = parseInt(b.dataset.idx);
+        if (idx === q.ans) b.classList.add('correct');
+        if (idx === i && i !== q.ans) b.classList.add('wrong');
+      });
+      if (i === q.ans) quizScore++;
+      document.querySelector('.quiz-next').style.display = 'inline-block';
+    }
+
+    function nextQuiz() { quizIdx++; renderQuiz() }
+
+    function showResult() {
+      const pct = Math.round(quizScore / QUIZ_DATA.length * 100);
+      const msgs = pct === 100 ? "🎉 Perfect Score! You're an election expert!" : pct >= 60 ? "👏 Great job! You know your elections well!" : "📚 Keep learning! Knowledge is power!";
+      document.getElementById('quiz-container').innerHTML = `
+    <div class="quiz-result">
+      <div class="score-circle">${quizScore}/${QUIZ_DATA.length}</div>
+      <h2>${msgs}</h2>
+      <p>You scored ${pct}% on the election knowledge quiz.</p>
+      <button class="quiz-restart" onclick="restartQuiz()">Try Again 🔄</button>
+    </div>`;
+    }
+
+    function restartQuiz() { quizIdx = 0; quizScore = 0; renderQuiz() }
+    renderQuiz();
+
+    // ===================== CHAT =====================
+    const SYSTEM_PROMPT = "You are ElectionBot, a friendly civic education assistant for Indian elections. You help users understand the election process, EPIC cards, EVM machines, voting steps, timelines, candidate nomination, Model Code of Conduct, Election Commission of India, and voter rights. Keep responses short (under 150 words), clear, and beginner-friendly. Use simple language. Always be neutral and non-partisan.";
+
+    const chatInput = document.getElementById('chat-input');
+    const chatMsgs = document.getElementById('chat-messages');
+    let conversationHistory = [];
+
+    chatInput.addEventListener('keydown', e => {
+      const sendBtn = document.getElementById('send-btn');
+      if (e.key === 'Enter' && !e.shiftKey && !sendBtn.disabled) sendMessage();
+    });
+
+    function askChip(el) {
+      const sendBtn = document.getElementById('send-btn');
+      if (!sendBtn.disabled) {
+        chatInput.value = el.textContent.replace(/^[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE00}-\u{FEFF}\u{1F900}-\u{1F9FF}]\s*/u, '');
+        sendMessage();
+      }
+    }
+
+    function getTimeStr() {
+      return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+    }
+
+    function hideEmptyState() {
+      const es = document.getElementById('empty-state');
+      if (es) es.style.display = 'none';
+    }
+
+    function showEmptyState() {
+      const es = document.getElementById('empty-state');
+      if (es) es.style.display = 'flex';
+    }
+
+    function updateCharCount() {
+      const counter = document.getElementById('char-counter');
+      const len = chatInput.value.length;
+      counter.textContent = len + '/500';
+      counter.classList.toggle('warn', len >= 450);
+    }
+
+    function clearChat() {
+      conversationHistory = [];
+      // Remove all messages and typing indicators, keep clear button and empty state
+      chatMsgs.querySelectorAll('.msg').forEach(m => m.remove());
+      showEmptyState();
+    }
+
+    function addMsg(text, type) {
+      hideEmptyState();
+      const d = document.createElement('div');
+      d.className = 'msg ' + type;
+      const time = '<div class="msg-time">' + getTimeStr() + '</div>';
+      if (type === 'bot') d.innerHTML = '<div class="bot-label">ElectionBot</div>' + text + time;
+      else { d.textContent = text; d.insertAdjacentHTML('beforeend', time); }
+      chatMsgs.appendChild(d);
+      chatMsgs.scrollTo({ top: chatMsgs.scrollHeight, behavior: 'smooth' });
+      return d;
+    }
+
+    function addTyping() {
+      const d = document.createElement('div');
+      d.className = 'msg bot'; d.id = 'typing-indicator';
+      d.innerHTML = '<div class="bot-label">ElectionBot</div><div class="typing-label">ElectionBot is typing...</div><div class="typing-dots"><span></span><span></span><span></span></div>';
+      chatMsgs.appendChild(d);
+      chatMsgs.scrollTo({ top: chatMsgs.scrollHeight, behavior: 'smooth' });
+    }
+
+    function removeTyping() { const t = document.getElementById('typing-indicator'); if (t) t.remove() }
+
+    async function sendMessage() {
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      if (typeof GEMINI_API_KEY === 'undefined' || !GEMINI_API_KEY || GEMINI_API_KEY === 'YOUR_API_KEY_HERE') {
+        addMsg('Error: API Key not found. Please add your key to config.js and refresh.', 'bot');
+        return;
+      }
+
+      chatInput.value = '';
+      updateCharCount();
+      addMsg(text, 'user');
+
+      // Add to conversation history
+      conversationHistory.push({ role: "user", parts: [{ text: text }] });
+
+      const sendBtn = document.getElementById('send-btn');
+      sendBtn.disabled = true;
+      addTyping();
+
+      const sendTime = Date.now();
+      const models = ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-2.0-flash-lite'];
+      let success = false;
+      let errorOccurred = false;
+
+      for (const model of models) {
+        // Try with system_instruction first, then fallback to normal prompt
+        const methods = [
+          {
+            system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: conversationHistory
+          },
+          {
+            contents: [{ role: "user", parts: [{ text: "Context: " + SYSTEM_PROMPT + "\n\nUser: " + text }] }]
+          }
+        ];
+
+        for (const bodyData of methods) {
+          try {
+            console.log(`Trying ${model} (${bodyData.system_instruction ? 'with' : 'without'} system_instruction)...`);
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+            const body = {
+              ...bodyData,
+              generationConfig: { maxOutputTokens: 400, temperature: 0.7 }
+            };
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            const data = await res.json();
+
+            if (!res.ok) {
+              removeTyping();
+              addMsg('⚠️ API limit reached. Please wait a moment and try again.', 'bot');
+              success = true;
+              errorOccurred = true;
+              break;
+            }
+
+            if (res.ok && data.candidates && data.candidates[0]) {
+              removeTyping();
+              const reply = data.candidates[0].content.parts[0].text;
+              addMsg(reply, 'bot');
+              // Add bot reply to conversation history
+              conversationHistory.push({ role: "model", parts: [{ text: reply }] });
+              // Cap history at last 10 messages
+              if (conversationHistory.length > 10) {
+                conversationHistory = conversationHistory.slice(-10);
+              }
+              success = true;
+              break;
+            } else if (data.error && (data.error.status === 'NOT_FOUND' || data.error.message.includes('not found'))) {
+              console.warn(`${model} not found, trying next...`);
+              break; // Try next model
+            } else if (data.error && data.error.message.includes('system_instruction')) {
+              console.warn('System instruction not supported, trying fallback method...');
+              continue; // Try next method for same model
+            } else {
+              throw new Error(data.error ? data.error.message : 'Unknown error');
+            }
+          } catch (e) {
+            console.error(`Error:`, e.message);
+            if (model === models[models.length - 1] && bodyData === methods[methods.length - 1]) {
+              removeTyping();
+              addMsg('Error: ' + e.message + '. Please check your API key and internet.', 'bot');
+              errorOccurred = true;
+            }
+          }
+        }
+        if (success) break;
+      }
+
+      if (errorOccurred) {
+        sendBtn.disabled = false;
+        chatInput.focus();
+      } else {
+        const elapsed = Date.now() - sendTime;
+        const remaining = Math.max(0, 3000 - elapsed);
+        setTimeout(() => {
+          sendBtn.disabled = false;
+          chatInput.focus();
+        }, remaining);
+      }
+    }
+  </script>
+</body>
+
+</html>
