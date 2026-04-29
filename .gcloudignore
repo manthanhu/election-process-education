@@ -1,0 +1,7 @@
+screenshots/
+.git/
+*.png
+*.jpg
+README.md
+test.js
+node_modules/

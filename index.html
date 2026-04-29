@@ -783,8 +783,8 @@
     <p>Built with ❤️ for civic education &bull; Powered by Google Gemini AI</p>
   </footer>
 
+  <script src="config.js"></script>
   <script>
-    const GEMINI_API_KEY = "AIzaSyD_S-bvXL-rwmVMS6MyyFXvaE9zukbnGfs";
 
     const TIMELINE_DATA = [
       { step: 1, title: "Election Announcement", detail: "The Election Commission of India (ECI) announces election dates, schedules, and the Model Code of Conduct comes into effect. All political parties must follow strict guidelines from this point." },
@@ -992,12 +992,13 @@
       addTyping();
 
       const sendTime = Date.now();
-      const models = ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-2.0-flash-lite'];
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
       let success = false;
       let errorOccurred = false;
+      let lastError = '';
 
       for (const model of models) {
-        // Try with system_instruction first, then fallback to normal prompt
+        // Try with system_instruction first, then fallback to inline prompt
         const methods = [
           {
             system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -1011,14 +1012,14 @@
         for (const bodyData of methods) {
           try {
             console.log(`Trying ${model} (${bodyData.system_instruction ? 'with' : 'without'} system_instruction)...`);
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
             const body = {
               ...bodyData,
               generationConfig: { maxOutputTokens: 400, temperature: 0.7 }
             };
 
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 12000);
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
 
             const res = await fetch(url, {
               method: 'POST',
@@ -1029,45 +1030,74 @@
             clearTimeout(timeoutId);
             const data = await res.json();
 
-            if (!res.ok) {
-              removeTyping();
-              addMsg('⚠️ API limit reached. Please wait a moment and try again.', 'bot');
-              success = true;
-              errorOccurred = true;
-              break;
-            }
-
+            // Success — got a valid response
             if (res.ok && data.candidates && data.candidates[0]) {
               removeTyping();
               const reply = data.candidates[0].content.parts[0].text;
               addMsg(reply, 'bot');
-              // Add bot reply to conversation history
               conversationHistory.push({ role: "model", parts: [{ text: reply }] });
-              // Cap history at last 10 messages
               if (conversationHistory.length > 10) {
                 conversationHistory = conversationHistory.slice(-10);
               }
               success = true;
               break;
-            } else if (data.error && (data.error.status === 'NOT_FOUND' || data.error.message.includes('not found'))) {
-              console.warn(`${model} not found, trying next...`);
-              break; // Try next model
-            } else if (data.error && data.error.message.includes('system_instruction')) {
-              console.warn('System instruction not supported, trying fallback method...');
-              continue; // Try next method for same model
-            } else {
-              throw new Error(data.error ? data.error.message : 'Unknown error');
             }
+
+            // Handle specific error types
+            if (data.error) {
+              const errMsg = data.error.message || '';
+              const errStatus = data.error.status || '';
+              console.warn(`${model} error: [${res.status}] ${errStatus} - ${errMsg}`);
+
+              // Model not found — try next model
+              if (res.status === 404 || errStatus === 'NOT_FOUND' || errMsg.includes('not found')) {
+                lastError = `Model ${model} not available`;
+                break;
+              }
+              // system_instruction not supported — try inline prompt method
+              if (errMsg.includes('system_instruction')) {
+                lastError = 'System instruction not supported';
+                continue;
+              }
+              // Rate limit / quota — try next model
+              if (res.status === 429 || errStatus === 'RESOURCE_EXHAUSTED') {
+                lastError = 'Rate limit reached';
+                break;
+              }
+              // Invalid API key
+              if (res.status === 400 || res.status === 403 || errStatus === 'PERMISSION_DENIED' || errStatus === 'INVALID_ARGUMENT') {
+                lastError = errMsg;
+                removeTyping();
+                addMsg('⚠️ API key error: ' + errMsg, 'bot');
+                success = true;
+                errorOccurred = true;
+                break;
+              }
+              // Other errors — try next
+              lastError = errMsg;
+              break;
+            }
+
+            // Unexpected response shape
+            lastError = 'Unexpected API response';
+            break;
           } catch (e) {
-            console.error(`Error:`, e.message);
-            if (model === models[models.length - 1] && bodyData === methods[methods.length - 1]) {
-              removeTyping();
-              addMsg('Error: ' + e.message + '. Please check your API key and internet.', 'bot');
-              errorOccurred = true;
-            }
+            console.error(`Error with ${model}:`, e.message);
+            lastError = e.name === 'AbortError' ? 'Request timed out' : e.message;
           }
         }
         if (success) break;
+      }
+
+      // All models failed
+      if (!success) {
+        removeTyping();
+        if (lastError.includes('Rate limit') || lastError.includes('RESOURCE_EXHAUSTED')) {
+          addMsg('⚠️ API rate limit reached on all models. Please wait 30-60 seconds and try again.', 'bot');
+        } else {
+          addMsg('⚠️ ' + lastError + '. Please check your API key and try again.', 'bot');
+        }
+        errorOccurred = true;
       }
 
       if (errorOccurred) {
